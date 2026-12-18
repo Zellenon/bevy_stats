@@ -1,16 +1,17 @@
 use bevy::prelude::*;
 
-use resource::{ensure_max_stat, ensure_max_stat_with_percentage};
-pub use resource::{RPGResource, Resource};
+use pool::{ensure_max_stat, ensure_max_stat_with_percentage};
+pub use pool::{Pool, RPGPool};
 use stat::{
     update_modded_stats_addmul, update_modded_stats_avediff, update_modded_stats_muladd,
     update_modded_stats_sumdiff,
 };
 pub use stat::{RPGStat, Stat};
-pub use statmod::{DeleteStatMod, ModStyle, ResourceChangeMessage, StatChangeMessage};
-use systems::{change_resource, delete_stat_mod};
+pub use stat_mod::{PoolChangeMessage, StatChangeMessage};
+use systems::change_pool;
 
-pub mod resource;
+pub mod mod_solvers;
+pub mod pool;
 pub mod stat;
 pub mod stat_change;
 pub mod stat_mod;
@@ -21,15 +22,13 @@ pub struct StatPlugin;
 
 impl Plugin for StatPlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<DeleteStatMod>();
-        app.add_systems(Update, delete_stat_mod); //TODO: See if Update is the right time to be
-                                                  //running this
+        //running this
     }
 }
 
 pub trait StatRegisterable {
     fn register_stat<T: RPGStat + TypePath>(&mut self) -> &mut App;
-    fn register_resource<T: RPGResource + TypePath>(&mut self) -> &mut App;
+    fn register_pool<T: RPGPool + TypePath>(&mut self) -> &mut App;
 }
 
 impl StatRegisterable for App {
@@ -54,15 +53,15 @@ impl StatRegisterable for App {
         return self;
     }
 
-    fn register_resource<T: RPGResource + TypePath>(&mut self) -> &mut App {
+    fn register_pool<T: RPGPool + TypePath>(&mut self) -> &mut App {
         self.register_stat::<T>();
-        self.register_type::<Resource<T>>();
-        self.add_message::<ResourceChangeMessage<T>>();
+        self.register_type::<Pool<T>>();
+        self.add_message::<PoolChangeMessage<T>>();
 
         self.add_systems(
             Update,
             (
-                change_resource::<T>,
+                change_pool::<T>,
                 ensure_max_stat::<T>,
                 ensure_max_stat_with_percentage::<T>,
             ),
@@ -72,13 +71,13 @@ impl StatRegisterable for App {
 }
 
 #[macro_export]
-macro_rules! DeclareResources {
+macro_rules! DeclarePools {
     ($($a:ident),*) => {
         $(
         #[derive(Reflect, Clone, Copy)]
         pub struct $a;
         impl RPGStat for $a {}
-        impl RPGResource for $a {}
+        impl RPGPool for $a {}
         )*
     };
 }

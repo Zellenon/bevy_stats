@@ -1,41 +1,32 @@
 use bevy::prelude::{Component, Entity, Message, Reflect};
 use std::marker::PhantomData;
 
-use crate::{RPGResource, RPGStat};
+use crate::{RPGPool, RPGStat};
 
 #[derive(PartialOrd, Ord, Debug, Reflect, PartialEq, Eq, Clone, Copy)]
 pub enum ChangeType {
     Added,
     Multiplied,
+    Floor,
+    Ceiling,
+    //Other(Send + Sync + Copy + Clone + 'static + Fn(f32) -> f32),
 }
 
 #[derive(Component, Debug, Reflect, PartialEq, Clone, Copy)]
-pub struct StatChange<T>
-where
-    T: RPGStat,
-{
+pub struct StatChange {
     pub mod_type: ChangeType,
     pub value: f32,
-    pub _phantom: PhantomData<T>,
 }
 
-impl<T> StatChange<T>
-where
-    T: RPGStat,
-{
+impl StatChange {
     pub fn new(value: f32, mod_type: ChangeType) -> Self {
-        Self {
-            mod_type,
-            value,
-            _phantom: PhantomData,
-        }
+        Self { mod_type, value }
     }
 
     pub fn offset(value: f32) -> Self {
         Self {
             mod_type: ChangeType::Added,
             value,
-            _phantom: PhantomData,
         }
     }
 
@@ -43,19 +34,15 @@ where
         Self {
             mod_type: ChangeType::Multiplied,
             value,
-            _phantom: PhantomData,
         }
     }
     pub fn apply(&self, stat: f32) -> f32 {
-        match T::can_negative() {
-            true => match self.mod_type {
-                ChangeType::Added => stat + self.value,
-                ChangeType::Multiplied => stat * self.value,
-            },
-            false => match self.mod_type {
-                ChangeType::Added => (stat + self.value).max(0.),
-                ChangeType::Multiplied => (stat * self.value).max(0.),
-            },
-        }
+        return match self.mod_type {
+            ChangeType::Added => stat + self.value,
+            ChangeType::Multiplied => stat * self.value,
+            ChangeType::Floor => stat.min(self.value),
+            ChangeType::Ceiling => stat.max(self.value),
+            //ChangeType::Other(f) => f(stat),
+        };
     }
 }

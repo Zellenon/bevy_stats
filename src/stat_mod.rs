@@ -2,7 +2,7 @@ use bevy::prelude::{Component, Entity, Message, Reflect};
 use core::marker::PhantomData;
 
 use crate::stat_change::StatChange;
-use crate::{RPGResource, RPGStat};
+use crate::{RPGPool, RPGStat};
 
 #[derive(Component, Debug, Reflect, PartialEq, Clone, Copy)]
 pub struct StatModifier<T>
@@ -14,15 +14,7 @@ where
 }
 
 #[derive(PartialOrd, Ord, Debug, Reflect, PartialEq, Eq, Clone, Copy)]
-pub enum ModStyle {
-    AddMul,
-    MulAdd,
-    AverageDifferences,
-    SumDifferences,
-}
-
-#[derive(PartialOrd, Ord, Debug, Reflect, PartialEq, Eq, Clone, Copy)]
-pub enum ResourceModUpdateStyle {
+pub enum PoolModUpdateStyle {
     ScaleBoth,
     ScaleOnBuff,
     ScaleOnDebuff,
@@ -42,9 +34,9 @@ where
 }
 
 #[derive(Message, Debug, Reflect, PartialEq, Clone, Copy)]
-pub struct ResourceChangeMessage<T>
+pub struct PoolChangeMessage<T>
 where
-    T: RPGResource,
+    T: RPGPool,
 {
     pub change: StatValueChange<T>,
     pub target: Entity,

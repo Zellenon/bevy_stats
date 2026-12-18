@@ -5,7 +5,8 @@ use bevy::{
 use std::marker::PhantomData;
 
 use crate::{
-    statmod::{ModStyle, MultiplierStyle, StatModifier, StatValueChange},
+    stat_change::StatChange,
+    stat_mod::StatModifier,
     systems::{add_stats, mul_diff, mul_stats},
 };
 
